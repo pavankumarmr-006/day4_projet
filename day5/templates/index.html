@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Agent Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<h1>Business Operations AI Agent</h1>
+
+<input id="goal" placeholder="Enter your goal">
+
+<button onclick="runAgent()">Run Agent</button>
+
+<h2>Agent Timeline</h2>
+
+<div id="timeline"></div>
+
+<div id="approval" style="display:none">
+    <h3>Approval Required</h3>
+    <button onclick="approve(true)">Approve</button>
+    <button onclick="approve(false)">Reject</button>
+</div>
+
+<h2>Final Answer</h2>
+<p id="answer"></p>
+
+<p id="details"></p>
+
+<script>
+
+let currentGoal = "";
+
+async function runAgent() {
+
+    currentGoal = document.getElementById("goal").value;
+
+    document.getElementById("timeline").innerHTML = "Running...";
+
+    const response = await fetch("/run", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({goal: currentGoal})
+    });
+
+    showResult(await response.json());
+}
+
+async function approve(value) {
+
+    const response = await fetch("/approve", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            goal: currentGoal,
+            approved: value
+        })
+    });
+
+    showResult(await response.json());
+}
+
+function showResult(data) {
+
+    let html = "";
+
+    data.steps.forEach(step => {
+        html += `<p><b>${step.type}:</b> ${step.message}</p>`;
+    });
+
+    document.getElementById("timeline").innerHTML = html;
+
+    document.getElementById("answer").innerText = data.answer;
+
+    document.getElementById("details").innerText =
+        "Status: " + data.status +
+        " | Tokens: " + (data.tokens || 0) +
+        " | Cost: $" + (data.cost || 0);
+
+    document.getElementById("approval").style.display =
+        data.status === "pending" ? "block" : "none";
+}
+
+</script>
+
+</body>
+</html>
